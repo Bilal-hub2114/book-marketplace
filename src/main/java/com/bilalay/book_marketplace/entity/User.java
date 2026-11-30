@@ -23,6 +23,7 @@ public class User {
 
     @NotBlank(message = "Şifre boş bırakılamaz")
     @Column(nullable=false)
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)
     private String password;
 
     private String city;
