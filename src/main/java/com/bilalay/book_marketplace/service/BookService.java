@@ -1,11 +1,16 @@
 package com.bilalay.book_marketplace.service;
 
+import com.bilalay.book_marketplace.dto.BookRequest;
+import com.bilalay.book_marketplace.dto.BookResponse;
 import com.bilalay.book_marketplace.entity.Book;
 import com.bilalay.book_marketplace.entity.User;
 import com.bilalay.book_marketplace.enums.ConditionGrade;
+import com.bilalay.book_marketplace.exception.ResourceNotFoundException;
+import com.bilalay.book_marketplace.exception.UnauthorizedActionException;
 import com.bilalay.book_marketplace.repository.BookRepository;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -14,44 +19,61 @@ public class BookService {
     private final BookRepository bookRepository;
     private final UserService userService;
 
-    public BookService(BookRepository bookRepository, UserService userService){
-        this.bookRepository=bookRepository;
-        this.userService=userService;
+    public BookService(BookRepository bookRepository, UserService userService) {
+        this.bookRepository = bookRepository;
+        this.userService = userService;
     }
 
-    public Book createBookListing(Book book, Long sellerId){
-        User seller = userService.getUserById(sellerId);
+    public BookResponse createBook(Long sellerId, BookRequest request) {
+        User seller = userService.getUserEntityById(sellerId);
+
+        Book book = new Book();
+        book.setTitle(request.getTitle().trim());
+        book.setAuthor(request.getAuthor().trim());
+        book.setPageCount(request.getPageCount());
+        book.setPrice(request.getPrice());
+        book.setConditionGrade(request.getConditionGrade());
+        book.setDamageDescription(request.getDamageDescription());
+        book.setImageUrl(request.getImageUrl());
         book.setSeller(seller);
-        book.setSold(false);
-        return bookRepository.save(book);
+
+        Book savedBook = bookRepository.save(book);
+        return BookResponse.fromEntity(savedBook);
     }
 
-    public List<Book> getAvailableBooks(){
-        return bookRepository.findByIsSoldFalseOrderByCreatedAtDesc();
+    public List<BookResponse> getAllBooks() {
+        return bookRepository.findByIsSoldFalseOrderByCreatedAtDesc().stream()
+                .map(BookResponse::fromEntity)
+                .toList();
     }
 
-    public List<Book> searchBooks(String title, String author, ConditionGrade conditionGrade, Integer maxPageCount){
-        return bookRepository.searchBooks(title,author,conditionGrade, maxPageCount);
+    public BookResponse getBookById(Long id) {
+        Book book = bookRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Kitap ilanı bulunamadı, ID: " + id));
+        return BookResponse.fromEntity(book);
     }
 
-    public List<Book> getBooksBySeller(Long sellerId){
-        return bookRepository.findBySellerIdOrderByCreatedAtDesc(sellerId);
+    public List<BookResponse> getBooksBySeller(Long sellerId) {
+        userService.getUserEntityById(sellerId);
+        return bookRepository.findBySellerIdOrderByCreatedAtDesc(sellerId).stream()
+                .map(BookResponse::fromEntity)
+                .toList();
     }
 
-    public Book getBookById(Long id){
-
-        return bookRepository.findById(id).
-                orElseThrow(() -> new IllegalArgumentException("Kitap ilanı bulunamadı, ID: "+id));
+    public List<BookResponse> searchBooks(String title, String author, ConditionGrade conditionGrade, Integer maxPageCount, BigDecimal minPrice, BigDecimal maxPrice) {
+        return bookRepository.searchBooks(title, author, conditionGrade, maxPageCount, minPrice, maxPrice).stream()
+                .map(BookResponse::fromEntity)
+                .toList();
     }
 
-    public Book markAsSold(Long bookId){
-        Book book = getBookById(bookId);
-        book.setSold(true);
-        return bookRepository.save(book);
-    }
+    public void deleteBook(Long bookId, Long sellerId) {
+        Book book = bookRepository.findById(bookId)
+                .orElseThrow(() -> new ResourceNotFoundException("Kitap ilanı bulunamadı, ID: " + bookId));
 
-    public void deleteBook(Long bookId){
-        Book book= getBookById(bookId);
+        if (!book.getSeller().getId().equals(sellerId)) {
+            throw new UnauthorizedActionException("Bu ilanı silme yetkiniz yok.");
+        }
+
         bookRepository.delete(book);
     }
 }

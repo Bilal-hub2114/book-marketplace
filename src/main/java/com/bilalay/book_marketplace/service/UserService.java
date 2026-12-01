@@ -1,11 +1,15 @@
 package com.bilalay.book_marketplace.service;
 
+import com.bilalay.book_marketplace.dto.LoginRequest;
+import com.bilalay.book_marketplace.dto.RegisterRequest;
+import com.bilalay.book_marketplace.dto.UserResponse;
 import com.bilalay.book_marketplace.entity.User;
+import com.bilalay.book_marketplace.exception.DuplicateEmailException;
+import com.bilalay.book_marketplace.exception.InvalidCredentialsException;
+import com.bilalay.book_marketplace.exception.ResourceNotFoundException;
 import com.bilalay.book_marketplace.repository.UserRepository;
-import org.springframework.stereotype.Service;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-
-import java.util.List;
+import org.springframework.stereotype.Service;
 
 @Service
 public class UserService {
@@ -13,33 +17,45 @@ public class UserService {
     private final UserRepository userRepository;
     private final BCryptPasswordEncoder passwordEncoder;
 
-    public UserService(UserRepository userRepository){
+    public UserService(UserRepository userRepository) {
         this.userRepository = userRepository;
         this.passwordEncoder = new BCryptPasswordEncoder();
     }
-    public User registerUser(User user){
-        if(userRepository.existsByEmail(user.getEmail())){
-            throw new IllegalArgumentException("Bu e-posta adersi zaten kayıtlı: " + user.getEmail());
-        }
-        user.setPassword(passwordEncoder.encode(user.getPassword()));
-        return userRepository.save(user);
-    }
 
-    public User login(String email, String password){
-        User user = userRepository.findByEmail(email).orElseThrow(() -> new IllegalArgumentException("Kullanıcı bulunamadı"));
-        if (!passwordEncoder.matches(password, user.getPassword())){
-            throw new IllegalArgumentException("Hatalı şifre");
+    public UserResponse registerUser(RegisterRequest request) {
+        String normalizedEmail = request.getEmail().trim().toLowerCase();
+        if (userRepository.existsByEmail(normalizedEmail)) {
+            throw new DuplicateEmailException("Bu e-posta adresi zaten kayıtlı.");
         }
 
-        return user;
+        User user = new User();
+        user.setFullName(request.getFullName().trim());
+        user.setEmail(normalizedEmail);
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setCity(request.getCity().trim());
+
+        User savedUser = userRepository.save(user);
+        return UserResponse.fromEntity(savedUser);
     }
 
-    public User getUserById(Long id){
-        return userRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Kullanıcı bulunumadı, ID: "+id));
+    public UserResponse login(LoginRequest request) {
+        String normalizedEmail = request.getEmail().trim().toLowerCase();
+        User user = userRepository.findByEmail(normalizedEmail)
+                .orElseThrow(() -> new InvalidCredentialsException("E-posta veya şifre hatalı."));
+
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            throw new InvalidCredentialsException("E-posta veya şifre hatalı.");
+        }
+
+        return UserResponse.fromEntity(user);
     }
 
-    public List<User> getAllUsers(){
-        return userRepository.findAll();
+    public User getUserEntityById(Long id) {
+        return userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Kullanıcı bulunamadı, ID: " + id));
     }
 
+    public UserResponse getUserById(Long id) {
+        return UserResponse.fromEntity(getUserEntityById(id));
+    }
 }
