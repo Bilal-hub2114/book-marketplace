@@ -76,4 +76,8 @@ public class BookService {
 
         bookRepository.delete(book);
     }
+    public Book getBookEntityById(Long id) {
+        return bookRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Kitap ilanı bulunamadı, ID: " + id));
+    }
 }
