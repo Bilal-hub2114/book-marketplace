@@ -25,8 +25,11 @@ public class BookRequest {
     @NotNull(message ="Kondisyon derecesi (A, B, C) seçilmelidir")
     private ConditionGrade conditionGrade;
 
-    private String damageDescription;
+    @NotBlank(message = "Kitap kapak fotoğrafı zorunludur.")
     private String imageUrl;
+
+    private String damageDescription;
+
 
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }
