@@ -1,5 +1,6 @@
 package com.bilalay.book_marketplace.service;
 
+import java.util.Locale;
 import com.bilalay.book_marketplace.dto.LoginRequest;
 import com.bilalay.book_marketplace.dto.RegisterRequest;
 import com.bilalay.book_marketplace.dto.UserResponse;
@@ -23,7 +24,7 @@ public class UserService {
     }
 
     public UserResponse registerUser(RegisterRequest request) {
-        String normalizedEmail = request.getEmail().trim().toLowerCase();
+        String normalizedEmail = request.getEmail().trim().toLowerCase(Locale.ROOT);
         if (userRepository.existsByEmail(normalizedEmail)) {
             throw new DuplicateEmailException("Bu e-posta adresi zaten kayıtlı.");
         }
@@ -39,7 +40,7 @@ public class UserService {
     }
 
     public UserResponse login(LoginRequest request) {
-        String normalizedEmail = request.getEmail().trim().toLowerCase();
+        String normalizedEmail = request.getEmail().trim().toLowerCase(Locale.ROOT);
         User user = userRepository.findByEmail(normalizedEmail)
                 .orElseThrow(() -> new InvalidCredentialsException("E-posta veya şifre hatalı."));
 
