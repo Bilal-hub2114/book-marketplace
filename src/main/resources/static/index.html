@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parlos — Second-Hand Book Marketplace</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+
+<header class="navbar">
+    <div class="nav-container">
+        <a href="#" class="logo" onclick="showSection('catalog')">Parlos<span>.</span></a>
+
+        <div class="search-bar">
+            <input type="text" id="topSearchInput" placeholder="Kitap adı veya yazar ara..." onkeyup="handleTopSearch(event)">
+            <button onclick="applyFilters()">Ara</button>
+        </div>
+
+        <nav class="nav-actions">
+            <button class="nav-link active" id="nav-catalog" onclick="showSection('catalog')">Kitaplar</button>
+            <button class="nav-link" id="nav-create" onclick="showSection('create')">+ İlan Ver</button>
+            <button class="nav-link" id="nav-account" onclick="showSection('account')">
+                <span id="navUserLabel">Giriş / Hesabım</span>
+            </button>
+        </nav>
+    </div>
+</header>
+
+
+<div id="toast" class="toast hidden"></div>
+
+
+<main id="section-catalog" class="page-section">
+    <section class="hero-banner">
+        <div class="hero-content">
+            <h1>Bir sonraki bölümünü keşfet.</h1>
+            <p>Bağımsız satıcılardan doğrulanmış kondisyon dereceli ikinci el kitaplar.</p>
+        </div>
+    </section>
+
+    <div class="catalog-layout">
+
+        <aside class="filter-sidebar">
+            <div class="filter-header">
+                <h3>Filtreler</h3>
+                <button class="text-btn" onclick="resetFilters()">Sıfırla</button>
+            </div>
+
+            <div class="filter-group">
+                <label>Kitap Adı</label>
+                <input type="text" id="filterTitle" placeholder="Örn: Clean Code" onkeyup="if(event.key==='Enter') applyFilters()">
+            </div>
+
+            <div class="filter-group">
+                <label>Yazar</label>
+                <input type="text" id="filterAuthor" placeholder="Örn: Robert C. Martin" onkeyup="if(event.key==='Enter') applyFilters()">
+            </div>
+
+            <div class="filter-group">
+                <label>Kondisyon Derecesi</label>
+                <select id="filterCondition" onchange="applyFilters()">
+                    <option value="">Tümü</option>
+                    <option value="A">A — Mükemmel</option>
+                    <option value="B">B — İyi / Hafif İzli</option>
+                    <option value="C">C — "Yıpranmış"</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label>Fiyat Aralığı (TL)</label>
+                <div class="price-inputs">
+                    <input type="number" id="filterMinPrice" placeholder="Min" onkeyup="if(event.key==='Enter') applyFilters()">
+                    <input type="number" id="filterMaxPrice" placeholder="Max" onkeyup="if(event.key==='Enter') applyFilters()">
+                </div>
+            </div>
+
+            <div class="filter-group">
+                <label>Maksimum Sayfa Sayısı</label>
+                <input type="number" id="filterMaxPages" placeholder="Örn: 500" onkeyup="if(event.key==='Enter') applyFilters()">
+            </div>
+
+            <button type="button" class="btn-primary" style="width:100%;" onclick="event.stopPropagation(); applyFilters();">Filtrele</button>
+        </aside>
+
+
+        <section class="books-area">
+            <div class="books-toolbar" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                <span id="bookCountLabel">Yükleniyor...</span>
+                <select id="sortSelect" onchange="handleSortChange()" style="padding:8px 14px; border:1px solid #D1D5DB; border-radius:10px; background:#FFFFFF; color:#111827; font-size:0.9rem; font-weight:500; cursor:pointer; outline:none;">
+                    <option value="default">Gelişmiş sıralama</option>
+                    <option value="price_asc">Fiyata göre (Önce en düşük)</option>
+                    <option value="price_desc">Fiyata göre (Önce en yüksek)</option>
+                    <option value="pages_asc">Sayfa sayısına göre (Önce en az)</option>
+                    <option value="newest">Tarihe göre (Önce en yeni ilan)</option>
+                </select>
+            </div>
+            <div id="booksGrid" class="books-grid"></div>
+        </section>
+    </div>
+</main>
+
+
+<main id="section-details" class="page-section hidden">
+    <div class="container">
+        <button class="back-btn" onclick="showSection('catalog')">← Kitaplara Dön</button>
+        <div id="bookDetailContainer" class="detail-card"></div>
+    </div>
+</main>
+
+
+<main id="section-create" class="page-section hidden">
+    <div class="container narrow">
+        <div class="form-card">
+            <h2>Yeni İlan Oluştur</h2>
+            <p class="subtitle">Satmak istediğin kitabın kondisyonunu şeffaf şekilde belirt.</p>
+
+            <form onsubmit="handleCreateBook(event)">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Kitap Adı *</label>
+                        <input type="text" id="bookTitle" required placeholder="Örn: Nutuk">
+                    </div>
+                    <div class="form-group">
+                        <label>Yazar *</label>
+                        <input type="text" id="bookAuthor" required placeholder="Örn: Mustafa Kemal Atatürk">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Fiyat (TL) *</label>
+                        <input type="number" step="0.01" min="1" id="bookPrice" required placeholder="150.00">
+                    </div>
+                    <div class="form-group">
+                        <label>Sayfa Sayısı *</label>
+                        <input type="number" min="1" id="bookPages" required placeholder="543">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Kondisyon Derecesi *</label>
+                    <div class="condition-selector">
+                        <label class="radio-pill">
+                            <input type="radio" name="conditionGrade" value="A" checked>
+                            <span>A — Yeni Gibi</span>
+                        </label>
+                        <label class="radio-pill">
+                            <input type="radio" name="conditionGrade" value="B">
+                            <span>B — Çok İyi</span>
+                        </label>
+                        <label class="radio-pill">
+                            <input type="radio" name="conditionGrade" value="C">
+                            <span>C — Yıpranmış</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Kitap Fotoğrafı (Zorunlu) *</label>
+                    <input type="file" id="bookImageFile" accept="image/*" required onchange="previewBookImage(event)">
+                    <div id="imagePreviewBox" style="margin-top:10px; display:none;">
+                        <img id="imagePreview" style="max-height:160px; border-radius:8px; border:1px solid #E5E7EB;">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Hasar / Kondisyon Açıklaması *</label>
+                    <textarea id="bookDamageDesc" rows="3" required placeholder="Örn: Sayfalarda çizik yok, sadece arka kapakta hafif raf izi mevcut."></textarea>
+                </div>
+
+                <button type="submit" class="btn-primary full-width">İlanı Yayınla</button>
+            </form>
+        </div>
+    </div>
+</main>
+
+
+<main id="section-account" class="page-section hidden">
+    <div class="container">
+
+        <div id="authView" class="auth-grid">
+            <div class="form-card">
+                <h3>Giriş Yap</h3>
+                <form onsubmit="handleLogin(event)">
+                    <div class="form-group">
+                        <label>E-posta</label>
+                        <input type="email" id="loginEmail" required placeholder="bilal@example.com">
+                    </div>
+                    <div class="form-group">
+                        <label>Şifre</label>
+                        <input type="password" id="loginPassword" required placeholder="••••••••">
+                    </div>
+                    <button type="submit" class="btn-primary full-width">Giriş Yap</button>
+                </form>
+            </div>
+
+            <div class="form-card">
+                <h3>Yeni Hesap Oluştur</h3>
+                <form onsubmit="handleRegister(event)">
+                    <div class="form-group">
+                        <label>Ad Soyad</label>
+                        <input type="text" id="regName" required placeholder="Bilal Ay">
+                    </div>
+                    <div class="form-group">
+                        <label>E-posta</label>
+                        <input type="email" id="regEmail" required placeholder="bilal@example.com">
+                    </div>
+                    <div class="form-group">
+                        <label>Şifre (En az 6 karakter)</label>
+                        <input type="password" id="regPassword" minlength="6" required placeholder="••••••">
+                    </div>
+                    <div class="form-group">
+                        <label>Şehir</label>
+                        <input type="text" id="regCity" required placeholder="İstanbul">
+                    </div>
+                    <button type="submit" class="btn-outline full-width">Kayıt Ol</button>
+                </form>
+            </div>
+        </div>
+
+
+        <div id="dashboardView" class="hidden">
+            <div class="profile-banner">
+                <div>
+                    <h2 id="profileName">Kullanıcı</h2>
+                    <p id="profileCity" class="subtitle">Şehir</p>
+                </div>
+                <button class="btn-outline" onclick="logout()">Çıkış Yap</button>
+            </div>
+
+            <div class="dashboard-tabs">
+                <button class="tab-btn active" onclick="switchDashboardTab('purchases', this)">Aldığım Siparişler</button>
+                <button class="tab-btn" onclick="switchDashboardTab('sales', this)">Sattığım Kitaplar</button>
+                <button class="tab-btn" onclick="switchDashboardTab('listings', this)">Aktif İlanlarım</button>
+                <button class="tab-btn" onclick="switchDashboardTab('reports', this)">Hasar Raporları</button>
+            </div>
+
+            <div id="dashboardContent" class="dashboard-list"></div>
+        </div>
+    </div>
+</main>
+
+
+<div id="damageModal" class="modal hidden">
+    <div class="modal-card">
+        <h3>Hasar Raporu Oluştur</h3>
+        <p class="subtitle">Teslim edilen kitapta ilanda belirtilmeyen bir sorun varsa bildirin.</p>
+        <form onsubmit="submitDamageReport(event)">
+            <input type="hidden" id="damageOrderId">
+            <div class="form-group">
+                <label>Hasar Açıklaması *</label>
+                <textarea id="damageReportDesc" rows="3" required placeholder="Örn: Arka kapak yırtık ve 3 sayfa eksik."></textarea>
+            </div>
+            <div class="form-group">
+                <label>Kanıt Görsel URL</label>
+                <input type="url" id="damageEvidenceUrl" placeholder="https://example.com/hasar.jpg">
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-outline" onclick="closeDamageModal()">Vazgeç</button>
+                <button type="submit" class="btn-primary">Raporu Gönder</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
